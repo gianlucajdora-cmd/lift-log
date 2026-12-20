@@ -249,7 +249,7 @@ function targets(){
 const seg=(act,cur2,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${v===cur2?'on':''}" data-a="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
 const today=()=>key(new Date());
 const day=k=>S.days[k]||(S.days[k]={meals:[],sup:{}});
-const VER='v15';
+const VER='v17';
 const status=t=>{$('#st').textContent=t+' · '+VER};
 const toast=m=>{const e=$('#toast');e.textContent='Error: '+m+' – screenshot this for Claude';e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>{e.style.display='none'},12000)};
 window.addEventListener('error',e=>toast(e.message||'unknown'));
@@ -294,7 +294,7 @@ function vToday(){
   <div style="text-align:right"><div class="timer" id="tmr">${clock(w)}</div><span class="mute">${w.end?'finished':'running'}</span></div></div>
   <div class="row" style="margin-top:12px">${w.end?`<label class="grow"><span class="mute">Duration (min) – edit if needed</span><input inputmode="numeric" data-c="min" value="${mins(w)}"></label><button data-a="resume" style="align-self:flex-end">Resume</button>`:`<button class="dan" data-a="cancelw">Cancel</button><button class="pri grow" data-a="finish">Finish${doneSets<allSets?' early':''}</button>`}</div>
   ${!w.end&&doneSets<allSets?`<p class="mute" style="margin:8px 0 0">You can finish any time. Sets you haven't ticked aren't counted.</p>`:''}</div>`;
-  if(!w.end)h+=`<div class="card" style="padding:10px 16px"><div class="row"><button data-a="vtog" class="${VS().on?'pri':''}">Voice ${VS().on?'on':'off'}</button><span class="mute grow" id="vcap" style="font-size:14px">${VS().on?'Your coach will talk you through each set.':'Turn on to hear set-by-set guidance.'}</span><button data-a="vpan" aria-expanded="${vpan}">${vpan?'Close':'Voice settings'}</button></div>${vpan?voiceControls(false):''}</div>`;
+  if(!w.end)h+=`<div class="card" style="padding:10px 16px"><div class="row"><button data-a="vtog" class="${VS().on?'pri':''}">Voice ${VS().on?'on':'off'}</button><span class="mute grow" id="vcap" style="font-size:14px">${VS().on?esc(window.__cap||'Your coach will talk you through each set.'):'Turn on to hear set-by-set guidance.'}</span><button data-a="vpan" aria-expanded="${vpan}">${vpan?'Close':'Voice settings'}</button></div>${vpan?voiceControls(false):''}</div>`;
   if(!w.end)h+=`<div class="fin">${restBar()}<div><div class="timer" id="tmr2" style="font-size:28px">${clock(w)}</div><span class="mute">${doneSets} of ${allSets} sets</span></div><div class="row" style="flex-wrap:nowrap"><button class="dan" data-a="cancelw">Cancel</button><button class="pri" data-a="finish">Finish</button></div></div>`;
   if(w.end)h+=`<div class="card"><h3 style="font-size:22px">How busy was the gym?</h3><p class="mute">1 = empty, 5 = packed. This improves your Plan suggestions.</p><div class="row">${[1,2,3,4,5].map(n=>`<button class="grow${w.busy===n?' pri':''}" data-a="busy" data-v="${n}">${n}</button>`).join('')}</div></div>`;
   w.ex.forEach((e,i)=>{const l=last(e.n,cur);
@@ -404,39 +404,92 @@ calm:{set:["Good set{n}.","Nice and controlled{n}.","Steady work{n}.","Smooth re
 hype:{set:["Let's go{n}!","Strong set{n}!","That's what I'm talking about{n}!","Beast mode{n}!","Keep that energy{n}!","Nothing's stopping you{n}!"],go:["Time to work{n}!","Lock in{n}, let's go!","Big set coming{n}!","Own this set{n}!"],next:["Crushed it{n}!","Exercise down{n}, you're flying!","That's one more in the bank{n}!"],last:["Final set{n}! Leave nothing in the tank!"],half:["Halfway{n}! You're on fire!"],pb:["New personal best{n}! You're getting stronger every week!"],done:["Session smashed{n}! That's how you build muscle!"],hi:["Let's go{n}! Time to get stronger."]},
 off:{}};
 const pick=a=>a&&a.length?a[Math.floor(Math.random()*a.length)]:'';
-const mot=k=>{const v=VS(),L=(MOT[v.style]||{})[k];const nm=String(v.name||'').trim();return pick(L).replace('{n}',nm?', '+nm:'')};
+const CLIPNAMES=['Luca'];
+const mot=k=>{const v=VS(),L=(MOT[v.style]||{})[k];let nm=String(v.name||'').trim();if(clipId()&&!CLIPNAMES.includes(nm))nm='';return pick(L).replace('{n}',nm?', '+nm:'')};
 function voiceControls(full){
   const v=VS(),cb=(f,l)=>`<label class="row" style="margin-top:6px"><input type="checkbox" data-c="v_${f}" ${v[f]?'checked':''} style="width:24px;min-height:24px"> <span>${l}</span></label>`;
   return `${full?cb('on','Talk me through my workouts'):''}
   <label style="display:block;margin-top:10px"><span class="mute">Your name (the coach uses it)</span><input data-c="v_name" value="${esc(v.name)}" placeholder="e.g. Sam" autocomplete="given-name"></label>
   <label style="display:block;margin-top:10px"><span class="mute">Coaching style</span><select data-c="v_style">${[['hype','Hype – loud encouragement'],['calm','Calm – steady and supportive'],['off','Just the facts – no motivation']].map(([x,l])=>`<option value="${x}"${v.style===x?' selected':''}>${l}</option>`).join('')}</select></label>
-  <label style="display:block;margin-top:10px"><span class="mute">Voice</span>${ttsNs?`<select data-c="v_voice">${[['buttery','Buttery – warm'],['airy','Airy – light'],['glassy','Glassy – crisp'],['rounded','Rounded – deep']].map(([x,l])=>`<option value="${x}"${v.voice===x?' selected':''}>${l}</option>`).join('')}</select>`
-   :`<select data-c="v_dev">${devVoices().map(x=>`<option value="${esc(x.name)}"${v.dev===x.name?' selected':''}>${esc(x.name)}</option>`).join('')||'<option value="">Device default</option>'}</select><span class="mute" style="font-size:13px">These are your phone's voices. For the most natural sound on iPhone, download a <b>Premium</b> or <b>Enhanced</b> English voice in Settings › Accessibility › Spoken Content › Voices.</span>`}</label>
+  <label style="display:block;margin-top:10px"><span class="mute">Voice</span><select data-c="v_sel">${voiceOpts()}</select>
+  <span class="mute" style="font-size:13px" id="vload">${clipId()?clipStatus():''}</span></label>
   <label style="display:block;margin-top:10px"><span class="mute">Speed</span><select data-c="v_rate">${[['0.85','Slower'],['1','Normal'],['1.15','Faster']].map(([x,l])=>`<option value="${x}"${String(v.rate)===x?' selected':''}>${l}</option>`).join('')}</select></label>
   ${cb('cues','Form tip on each new exercise')}${cb('count','"Ten seconds" warning')}${cb('awake','Keep screen on during workouts')}
   <button data-a="vtest" style="width:100%;margin-top:10px">Test voice</button>
+  ${full?`<p class="mute" style="font-size:12px">Recorded voices made with Piper. South of England male: VCTK corpus, CSTR, University of Edinburgh (CC BY 4.0). Northern English male: OpenSLR 83 (CC BY-SA 4.0). Cori: public domain (LibriVox).</p>`:''}
   ${full?`<p class="mute" style="margin-bottom:0;font-size:13px">Works while Lift Log is open on screen. iPhone pauses web apps when the phone is locked, so keep the screen on (dim it right down) rather than locking it.</p>`:''}`;
 }
+function allPhrases(){
+  const P=new Set(),add=x=>x&&P.add(x);
+  Object.values(MOT).forEach(o=>Object.values(o).forEach(L=>L.forEach(l=>{add(l.replace('{n}',''));CLIPNAMES.forEach(nm=>add(l.replace('{n}',', '+nm)))})));
+  [...Object.keys(PLAN),...Object.keys(PRESETS),'Custom workout'].forEach(add);
+  Object.keys(FORM).forEach(n=>{add(n);add(FORM[n][2])});
+  for(let n=1;n<=10;n++)for(let k=1;k<=n;k++)add(`set ${k} of ${n}`);
+  for(let k=1;k<=10;k++)add(`Set ${k} done.`);
+  for(let x=0.5;x<=200;x+=0.5)if(x<=100||x%1===0)add(`${x} kilos`);
+  [...Object.values(PLAN),...Object.values(PRESETS)].forEach(L=>L.forEach(x=>add(repP(x[1]+' × '+x[2]))));
+  for(let s=10;s<=300;s+=5)add(restP(s));
+  for(let n=0;n<=200;n++)add(String(n));
+  ['Voice coach on.','exercises today. First up:','add your first exercise.','Workout done.','sets in','minutes.','Nice work.','Great work.','That was your last set.',"Tap finish when you're ready.","That's",'done.','Next:','Ten seconds.','Go.'].forEach(add);
+  return [...P];
+}
+window.__allPhrases=allPhrases;
 let vpan=false;
+const CLIPV={cori:'Cori – British female',north:'Northern English male',south:'South of England male'};
+const clipId=()=>{const s=VS().sel||'';return s.startsWith('clip:')?s.slice(5):''};
+function voiceOpts(){
+  const v=VS(),sel=v.sel||(ttsNs?'claude:'+v.voice:'dev:'+(v.dev||'')),o=(val,l)=>`<option value="${esc(val)}"${sel===val?' selected':''}>${esc(l)}</option>`;
+  return (ttsNs?`<optgroup label="Claude voices (need signal)">${[['buttery','Buttery – warm'],['airy','Airy – light'],['glassy','Glassy – crisp'],['rounded','Rounded – deep']].map(([x,l])=>o('claude:'+x,l)).join('')}</optgroup>`:'')
+   +`<optgroup label="Recorded voices (work offline, about 5 MB each)">${Object.entries(CLIPV).map(([x,l])=>o('clip:'+x,l)).join('')}</optgroup>`
+   +(!ttsNs?`<optgroup label="This phone's voices">${devVoices().map(x=>o('dev:'+x.name,x.name)).join('')||o('dev:','Device default')}</optgroup>`:'');
+}
+const clips={};
+function clipStatus(){const c=clips[clipId()];return !c?'Voice not downloaded yet – tap Test voice to download it.':c.st==='loading'?'Downloading voice…':c.st==='err'?'Couldn\'t download this voice. Connect to the internet and tap Test voice.':'Downloaded – works offline.'}
+function loadClip(id){
+  if(!id)return Promise.resolve(null);if(clips[id]&&clips[id].p)return clips[id].p;
+  armAudio();const c=clips[id]={st:'loading'};const upd=()=>{const e=$('#vload');if(e)e.textContent=clipStatus()};upd();
+  c.p=Promise.all([fetch('voice-'+id+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('voice-'+id+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})])
+    .then(([m,b])=>new Promise((ok,no)=>{const C=window.AudioContext||window.webkitAudioContext;ac=ac||new C();ac.decodeAudioData(b,ok,no)}).then(buf=>{c.m=m;c.buf=buf;c.st='ok';upd();return c}))
+    .catch(()=>{c.st='err';c.p=null;upd();return null});
+  return c.p;
+}
+let playing=[];
+function stopClips(){playing.forEach(s=>{try{s.stop()}catch(e){}});playing=[]}
+function playClips(c,parts){
+  stopClips();try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}
+  if(ac.state==='suspended')ac.resume();let t=ac.currentTime+0.05;const rate=num(VS().rate)||1;
+  parts.forEach(p=>{const [o,d]=c.m[p];const s=ac.createBufferSource();s.buffer=c.buf;s.playbackRate.value=rate;s.connect(ac.destination);s.start(t,o,d);playing.push(s);t+=d/rate+0.07});
+}
+function speak(parts,force){
+  parts=parts.filter(Boolean);const text=parts.join(' ');const v=VS();if(!v.on&&!force)return;window.__cap=text;{const cp=$('#vcap');if(cp)cp.textContent=text}
+  const id=clipId();
+  if(id){const c=clips[id];
+    if(c&&c.st==='ok'){const cap=$('#vcap');if(cap)cap.textContent=text;if(parts.every(p=>c.m[p]))return playClips(c,parts)}
+    else loadClip(id);
+  }
+  say(text,force);
+}
 const VS=()=>S.settings.voice=Object.assign({},VDEF,S.settings.voice||{});
 const devVoices=()=>{try{return (speechSynthesis.getVoices()||[]).filter(v=>/^en/i.test(v.lang)).sort((a,b)=>(/premium|enhanced|natural/i.test(b.name)?1:0)-(/premium|enhanced|natural/i.test(a.name)?1:0))}catch(e){return []}};
 function say(text,force){
   const v=VS();if(!v.on&&!force)return;const cap=$('#vcap');if(cap)cap.textContent=text;
-  if(ttsNs){Promise.resolve().then(()=>ttsNs.speak(text,{voice:v.voice,rate:num(v.rate)||1,language:'en'})).catch(()=>{});return}
+  stopClips();const sel=v.sel||'',cv=sel.startsWith('claude:')?sel.slice(7):v.voice;
+  if(ttsNs){Promise.resolve().then(()=>ttsNs.speak(text,{voice:cv,rate:num(v.rate)||1,language:'en'})).catch(()=>{});return}
   try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}
-  try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const dv=devVoices().find(x=>x.name===v.dev)||devVoices()[0];if(dv){u.voice=dv;u.lang=dv.lang}u.rate=num(v.rate)||1;speechSynthesis.speak(u)}catch(e){}
+  try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const dn=sel.startsWith('dev:')?sel.slice(4):v.dev,dv=devVoices().find(x=>x.name===dn)||devVoices()[0];if(dv){u.voice=dv;u.lang=dv.lang}u.rate=num(v.rate)||1;speechSynthesis.speak(u)}catch(e){}
 }
-const kgTxt=s=>s&&s.kg?`${s.kg} kilos`:'';
-const repTxt=t=>t?String(t).replace('–',' to ').replace(/^\d+ × /,''):'';
+const kgP=s=>{if(!s||!s.kg)return '';const x=num(s.kg);return x?`${x} kilos`:''};
+const repP=t=>{if(/failure/.test(String(t)))return '';const m=String(t||'').match(/(\d+)–(\d+)/);return m?`aim for ${m[1]} to ${m[2]} reps`:''};
+const restP=sec=>sec>=60?(sec%60?`Rest ${Math.floor(sec/60)} minute${sec>=120?'s':''} ${sec%60} seconds.`:`Rest ${sec/60} minute${sec>=120?'s':''}.`):`Rest ${sec} seconds.`;
 function nextSet(w){for(const e of w.ex){const k=e.sets.findIndex(s=>!s.done);if(k>=0)return {e,k}}return null}
 function setLine(e,k,first){
-  const s=e.sets[k],cue=VS().cues&&first&&FORM[e.n]?' '+FORM[e.n][2]:'';
-  return `${e.n}, set ${k+1} of ${e.sets.length}${kgTxt(s)?', '+kgTxt(s):''}${e.t?', aim for '+repTxt(e.t)+' reps':''}.${cue}`;
+  const s=e.sets[k];return [e.n,`set ${k+1} of ${e.sets.length}`,kgP(s),repP(e.t),VS().cues&&first&&FORM[e.n]?FORM[e.n][2]:''];
 }
 async function keepAwake(on){
   try{if(on&&VS().awake&&'wakeLock' in navigator){if(!wl)wl=await navigator.wakeLock.request('screen');wl.addEventListener&&wl.addEventListener('release',()=>{wl=null})}
     else if(!on&&wl){await wl.release();wl=null}}catch(e){wl=null}
 }
+try{if(window.speechSynthesis)speechSynthesis.addEventListener('voiceschanged',()=>{if(tab==='set'||vpan)render()})}catch(e){}
 document.addEventListener('visibilitychange',()=>{const w=S.days[cur]&&S.days[cur].w;if(document.visibilityState==='visible'&&w&&!w.end)keepAwake(true)});
 function formHtml(n){
   const f=FORM[n];if(!f)return `<h3 style="font-size:24px">${esc(n)}</h3><p class="mute">No guide for this exercise yet – it's a custom one.</p><button data-a="fclose" style="width:100%">Close</button>`;
@@ -614,30 +667,30 @@ function onClick(ev){
   else if(a==='start'){const ty=$('#wt').value,P=PLAN[ty]||PRESETS[ty]||[];
     d.w={type:ty==='Custom'?'Custom workout':ty,start:Date.now(),ex:P.map(([n,s,t])=>{const l=last(n,cur);return {n,t:s+' × '+t,sets:[...Array(s)].map((_,k)=>{const p=l&&l.sets[Math.min(k,l.sets.length-1)];return {kg:p?p.kg:'',r:p?p.r:'',done:false}})}})};
     if(cur!==today()){d.w.end=d.w.start;d.w.min=''}save(cur);
-    if(!d.w.end){keepAwake(true);armAudio();const n1=nextSet(d.w);say(`${mot('hi')} ${d.w.type}. ${d.w.ex.length} exercises today. First up: `+(n1?setLine(n1.e,n1.k,true):'add your first exercise.'))}}
+    if(!d.w.end){keepAwake(true);armAudio();const n1=nextSet(d.w);speak([mot('hi'),d.w.type,String(d.w.ex.length),'exercises today. First up:',...(n1?setLine(n1.e,n1.k,true):['add your first exercise.'])])}}
   else if(a==='finish'){if(!d.w)return;d.w.end=Date.now();d.w.min='';save(cur,true);window.scrollTo(0,0);rest=null;keepAwake(false);
-    const ds=d.w.ex.reduce((x,e)=>x+e.sets.filter(s=>s.done).length,0);say(`Workout done. ${ds} sets in ${mins(d.w)} minutes. ${mot('done')||'Nice work.'}`)}
+    const ds=d.w.ex.reduce((x,e)=>x+e.sets.filter(s=>s.done).length,0);speak(['Workout done.',String(ds),'sets in',String(mins(d.w)),'minutes.',mot('done')||'Nice work.'])}
   else if(a==='vpan'){vpan=!vpan}
-  else if(a==='vtog'){const v=VS();v.on=!v.on;save('settings');if(v.on){armAudio();say('Voice coach on.')}else{try{ttsNs&&ttsNs.stop();window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}}
+  else if(a==='vtog'){const v=VS();v.on=!v.on;save('settings');if(v.on){armAudio();loadClip(clipId());speak(['Voice coach on.'])}else{try{stopClips();ttsNs&&ttsNs.stop();window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}}
   else if(a==='form'){$('#fshb').innerHTML=formHtml(v);$('#fsh').style.display='flex';return}
   else if(a==='fclose'){$('#fsh').style.display='none';return}
   else if(a==='fread'){const f=FORM[v];if(f)say(`${v}. Set-up: ${f[0]} ${f[1]} ${f[2]} ${f[3]} Avoid: ${f[4]}`,true);return}
-  else if(a==='vtest'){armAudio();say(`${mot('go')} Bench press, set 1 of 3, 40 kilos, aim for 6 to 8 reps.`.trim(),true);return}
+  else if(a==='vtest'){armAudio();const tp=[mot('go'),'Bench press','set 1 of 3','40 kilos','aim for 6 to 8 reps'];const id=clipId();
+    if(id){loadClip(id).then(c=>{if(c)speak(tp,true);else say('Could not download this voice. Connect to the internet and try again.',true)})}else speak(tp,true);return}
   else if(a==='resume'){delete d.w.end;d.w.min='';save(cur,true)}
   else if(a==='tick'){const s=d.w.ex[i].sets[j];
     const prev=last(d.w.ex[i].n,cur),best=prev?prev.sets.reduce((x,y)=>num(y.kg)>num(x.kg)||(num(y.kg)===num(x.kg)&&num(y.r)>num(x.r))?y:x):null;
     s.done=!s.done;save(cur);
     const isPB=s.done&&best&&(num(s.kg)>num(best.kg)||(num(s.kg)===num(best.kg)&&num(s.kg)>0&&num(s.r)>num(best.r)));
     const tot=d.w.ex.reduce((x,e)=>x+e.sets.length,0),dn=d.w.ex.reduce((x,e)=>x+e.sets.filter(q=>q.done).length,0);
-    const extra=(isPB?mot('pb')+' ':'')+(s.done&&tot>=6&&dn===Math.ceil(tot/2)?mot('half')+' ':'');
+    const extra=[isPB?mot('pb'):'',s.done&&tot>=6&&dn===Math.ceil(tot/2)?mot('half'):''];
     if(s.done&&!d.w.end){const n=d.w.ex[i].n,sec=num(RS()[restKind(n)])||90,nx=nextSet(d.w);
-      rest={end:Date.now()+sec*1000,total:sec,n,done:false,nx:nx?setLine(nx.e,nx.k,nx.k===0):'',warn:false};armAudio();keepAwake(true);
-      const rt=sec>=60?(sec%60?`${Math.floor(sec/60)} minutes ${sec%60} seconds`:`${sec/60} minute${sec>=120?'s':''}`):`${sec} seconds`;
-      const remaining=d.w.ex.reduce((x,e)=>x+e.sets.filter(q=>!q.done).length,0);
-      if(nx)rest.nx=(remaining===1?mot('last'):mot('go'))+' '+rest.nx;
-      if(!nx){rest=null;say(`${extra}That was your last set. ${mot('done')||'Great work.'} Tap finish when you're ready.`)}
-      else if(nx.e!==d.w.ex[i])say(`${extra}${mot('next')} That's ${n} done. Rest ${rt}. Next: ${nx.e.n}.`);
-      else say(`${extra}${mot('set')} Set ${j+1} done. Rest ${rt}.`)}}
+      rest={end:Date.now()+sec*1000,total:sec,n,done:false,nx:nx?setLine(nx.e,nx.k,nx.k===0):null,warn:false};armAudio();keepAwake(true);
+      const rt=restP(sec),remaining=d.w.ex.reduce((x,e)=>x+e.sets.filter(q=>!q.done).length,0);
+      if(nx)rest.nx=[remaining===1?mot('last'):mot('go'),...rest.nx];
+      if(!nx){rest=null;speak([...extra,'That was your last set.',mot('done')||'Great work.',"Tap finish when you're ready."])}
+      else if(nx.e!==d.w.ex[i])speak([...extra,mot('next'),"That's",n,'done.',rt,'Next:',nx.e.n]);
+      else speak([...extra,mot('set'),`Set ${j+1} done.`,rt])}}
   else if(a==='rplus'){if(rest)rest.end+=30000,rest.total+=30}
   else if(a==='rskip'){rest=null}
   else if(a==='addset'){const S2=d.w.ex[i].sets,p=S2[S2.length-1];S2.push({kg:p?p.kg:'',r:p?p.r:'',done:false});save(cur)}
@@ -684,6 +737,7 @@ document.addEventListener('change',ev=>{
   if(c==='pex')pex=t.value;
   if(c==='swap'&&t.value){const e=d.w.ex[+t.dataset.i],n=t.value,l=last(n,cur);e.n=n;e.sets=e.sets.map((s,k)=>{const q=l&&l.sets[Math.min(k,l.sets.length-1)];return {kg:q?q.kg:'',r:q?q.r:'',done:false}});save(cur)}
   if(c==='scanf'){const f=t.files&&t.files[0];t.value='';if(f)scanFile(f);return}
+  if(c==='v_sel'){VS().sel=t.value;save('settings');if(t.value.startsWith('clip:'))loadClip(t.value.slice(5));render();return}
   if(c.startsWith('v_')){VS()[c.slice(2)]=t.type==='checkbox'?t.checked:c==='v_name'?t.value.trim().slice(0,30):t.value;save('settings')}
   if(c.startsWith('r_')){RS()[c.slice(2)]=c==='r_sound'?t.checked:t.value.trim();save('settings')}
   if(c.startsWith('p_')){P()[c.slice(2)]=t.value.trim();save('settings')}
@@ -695,8 +749,8 @@ $('#dno').addEventListener('click',()=>{$('#dlg').style.display='none'});
 $('#dyes').addEventListener('click',()=>{try{$('#dlg').style.display='none';const d=day(cur);delete d.w;save(cur,true);render();window.scrollTo(0,0)}catch(e){toast(e.message)}});
 setInterval(()=>{
   if(rest){const left=(rest.end-Date.now())/1000,el=$('#rst'),bar=$('#rbar');
-    if(left<=10.5&&left>9&&!rest.warn&&rest.total>20){rest.warn=true;if(VS().count)say('Ten seconds.')}
-    if(left<=0&&!rest.done){rest.done=true;beep();if(rest.nx)say('Go. '+rest.nx);rest.clear=Date.now()+6000;if(tab==='today')render()}
+    if(left<=10.5&&left>9&&!rest.warn&&rest.total>20){rest.warn=true;if(VS().count)speak(['Ten seconds.'])}
+    if(left<=0&&!rest.done){rest.done=true;beep();if(rest.nx)speak(['Go.',...rest.nx]);rest.clear=Date.now()+6000;if(tab==='today')render()}
     else if(rest.done&&Date.now()>rest.clear){rest=null;if(tab==='today')render()}
     else if(el&&!rest.done){el.textContent=mmss(Math.ceil(left));if(bar)bar.style.width=Math.max(0,left/rest.total*100)+'%'}}
 },250);
