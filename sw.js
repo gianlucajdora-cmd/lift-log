@@ -1,4 +1,4 @@
-const C='lift-log-v23';
+const C='lift-log-v27';
 const CORE=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 /* Bring downloaded coach voices over from the previous version before clearing it, so they don't need downloading again */
